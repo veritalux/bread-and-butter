@@ -147,7 +147,7 @@ export default function Login() {
                     }`}
                   >
                     <Shield size={16} />
-                    Moderator
+                    Financial Guide
                   </button>
                 </div>
               </div>
@@ -156,18 +156,18 @@ export default function Login() {
             {mode === "signup" && (
               <div>
                 <label className="block text-xs font-medium text-[var(--color-text-heading)] mb-1.5">
-                  {role === "moderator" ? "Moderator access code" : "Coach code"}
+                  {role === "moderator" ? "Financial guide access code" : "Guide code"}
                 </label>
                 <input
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-sm focus:outline-none focus:border-[var(--color-primary)] transition-colors"
-                  placeholder={role === "moderator" ? "Enter access code" : "Enter your coach's code"}
+                  placeholder={role === "moderator" ? "Enter access code" : "Enter your guide's code"}
                 />
                 <p className="text-xs text-[var(--color-text-muted)] mt-1">
                   {role === "moderator"
-                    ? "Required to create a moderator account."
-                    : "Your coach will give you this code."}
+                    ? "Required to create a financial guide account."
+                    : "Your financial guide will give you this code."}
                 </p>
               </div>
             )}

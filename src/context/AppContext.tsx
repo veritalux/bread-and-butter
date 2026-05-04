@@ -217,7 +217,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (role === "moderator") {
         // Moderators need the master signup code
         if (trimmedCode !== "BREADANDBUTTER2026") {
-          return { ok: false as const, error: "Invalid moderator access code." };
+          return { ok: false as const, error: "Invalid financial guide access code." };
         }
       }
 
@@ -227,7 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const modQuery = query(collection(db, "users"), where("coachCode", "==", trimmedCode.toUpperCase()));
         const modSnap = await getDocs(modQuery);
         if (modSnap.empty) {
-          return { ok: false as const, error: "Invalid coach code. Ask your coach for their code." };
+          return { ok: false as const, error: "Invalid guide code. Ask your financial guide for their code." };
         }
         moderatorId = modSnap.docs[0].id;
       }
@@ -380,9 +380,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!currentUser) return { ok: false, error: "Not logged in." };
     // Look up target moderator
     const modSnap = await getDocs(query(collection(db, "users"), where("coachCode", "==", toCoachCode.toUpperCase())));
-    if (modSnap.empty) return { ok: false, error: "No moderator found with that coach code." };
+    if (modSnap.empty) return { ok: false, error: "No financial guide found with that guide code." };
     const targetMod = modSnap.docs[0];
-    if (targetMod.id === currentUser.id) return { ok: false, error: "That's your own coach code." };
+    if (targetMod.id === currentUser.id) return { ok: false, error: "That's your own guide code." };
 
     const now = new Date().toISOString();
     const targetModData = targetMod.data();
@@ -398,7 +398,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Create notification for the user
     await addDoc(collection(db, "users", userId, "notifications"), {
       type: "transfer-request",
-      message: `Your coach ${currentUser.name} has requested to transfer you to ${targetModData.name}. Do you consent to them seeing and helping you with the financial data you have entered?`,
+      message: `Your financial guide ${currentUser.name} has requested to transfer you to ${targetModData.name}. Do you consent to them seeing and helping you with the financial data you have entered?`,
       data: { transferRequestId: transferRef.id, toModeratorName: targetModData.name, toModeratorId: targetMod.id },
       read: false,
       createdAt: now,

@@ -101,7 +101,7 @@ function ThresholdEditor({ threshold, onChange, onClose }: {
   );
 }
 
-function UserRow({ user }: { user: AppUser }) {
+function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: (userId: string, paused: boolean) => void }) {
   const { getThreshold, setThreshold, getCheckInLogs, addCheckInLog } = useApp();
   const [expanded, setExpanded] = useState(false);
   const [showThresholdEditor, setShowThresholdEditor] = useState(false);
@@ -259,14 +259,27 @@ function UserRow({ user }: { user: AppUser }) {
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs text-[var(--color-text-muted)]">
               Slipping after {threshold.warningDays}d · Outreach after {threshold.inactiveDays}d
+              {threshold.outreachPaused && " · Outreach paused"}
             </p>
-            <button
-              onClick={() => setShowThresholdEditor(!showThresholdEditor)}
-              className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] cursor-pointer bg-transparent border-0 hover:underline"
-            >
-              <Settings size={12} />
-              Adjust
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => onToggleOutreach(user.id, !threshold.outreachPaused)}
+                className={`inline-flex items-center gap-1 text-xs cursor-pointer bg-transparent border-0 hover:underline ${
+                  threshold.outreachPaused ? "text-amber-500" : "text-[var(--color-text-muted)]"
+                }`}
+                title={threshold.outreachPaused ? "Resume outreach alerts" : "Pause outreach alerts"}
+              >
+                {threshold.outreachPaused ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                {threshold.outreachPaused ? "Resume outreach" : "Pause outreach"}
+              </button>
+              <button
+                onClick={() => setShowThresholdEditor(!showThresholdEditor)}
+                className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] cursor-pointer bg-transparent border-0 hover:underline"
+              >
+                <Settings size={12} />
+                Adjust
+              </button>
+            </div>
           </div>
 
           {showThresholdEditor && (
@@ -413,10 +426,18 @@ export default function ModeratorDashboard() {
 
   const activeCount = users.filter((u) => getActivityStatus(u.lastActiveDate, getThreshold(u.id)) === "active").length;
   const warningCount = users.filter((u) => getActivityStatus(u.lastActiveDate, getThreshold(u.id)) === "warning").length;
-  const inactiveCount = users.filter((u) => getActivityStatus(u.lastActiveDate, getThreshold(u.id)) === "inactive").length;
+  const inactiveCount = users.filter((u) => getActivityStatus(u.lastActiveDate, getThreshold(u.id)) === "inactive" && !getThreshold(u.id).outreachPaused).length;
 
-  // Sort: inactive first, then warning, then active
+  const handleToggleOutreach = async (userId: string, paused: boolean) => {
+    const existing = getThreshold(userId);
+    await setThreshold(userId, { ...existing, outreachPaused: paused });
+  };
+
+  // Sort: inactive first, then warning, then active — but paused users go to the bottom
   const sorted = [...filtered].sort((a, b) => {
+    const aPaused = getThreshold(a.id).outreachPaused ? 1 : 0;
+    const bPaused = getThreshold(b.id).outreachPaused ? 1 : 0;
+    if (aPaused !== bPaused) return aPaused - bPaused;
     const order: Record<ActivityStatus, number> = { inactive: 0, warning: 1, active: 2 };
     return (
       order[getActivityStatus(a.lastActiveDate, getThreshold(a.id))] -
@@ -433,7 +454,7 @@ export default function ModeratorDashboard() {
             <Users size={20} className="text-[var(--color-primary)]" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-[var(--color-text-heading)]">Moderator Dashboard</h1>
+            <h1 className="text-2xl font-bold text-[var(--color-text-heading)]">Financial Guide Dashboard</h1>
             <p className="text-sm text-[var(--color-text-muted)]">
               {currentUser ? `Signed in as ${currentUser.name} — ` : ""}your people, their progress
             </p>
@@ -441,7 +462,7 @@ export default function ModeratorDashboard() {
         </div>
         {currentUser?.coachCode && (
           <div className="mt-3 inline-flex items-center gap-2 px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg">
-            <span className="text-xs text-[var(--color-text-muted)]">Your coach code:</span>
+            <span className="text-xs text-[var(--color-text-muted)]">Your guide code:</span>
             <span className="text-sm font-bold text-[var(--color-primary)] tracking-wider">{currentUser.coachCode}</span>
             <span className="text-xs text-[var(--color-text-muted)]">— share this with your users to sign up</span>
           </div>
@@ -495,7 +516,7 @@ export default function ModeratorDashboard() {
       {/* User list */}
       <div className="space-y-3">
         {sorted.map((user) => (
-          <UserRow key={user.id} user={user} />
+          <UserRow key={user.id} user={user} onToggleOutreach={handleToggleOutreach} />
         ))}
       </div>
 

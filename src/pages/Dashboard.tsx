@@ -69,7 +69,7 @@ export default function Dashboard() {
       <AccountabilityBanner
         streak={streak}
         longestStreak={longestStreak}
-        moderatorName={moderator?.name ?? "your coach"}
+        moderatorName={moderator?.name ?? "your financial guide"}
       />
 
       {/* Active Challenges */}

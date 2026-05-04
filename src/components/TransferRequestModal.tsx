@@ -59,12 +59,12 @@ export default function TransferRequestModal({ userId, userName, onClose }: Prop
         ) : (
           <>
             <p className="text-sm text-[var(--color-text-muted)] mb-4">
-              Enter the coach code of the moderator you want to transfer this user to. The user will need to accept the transfer.
+              Enter the guide code of the financial guide you want to transfer this user to. The user will need to accept the transfer.
             </p>
             <input
               value={coachCode}
               onChange={(e) => setCoachCode(e.target.value.toUpperCase())}
-              placeholder="Coach code (e.g., DAWS1A2B)"
+              placeholder="Guide code (e.g., DAWS1A2B)"
               className="w-full px-3 py-2.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-sm focus:outline-none focus:border-[var(--color-primary)] transition-colors mb-3 uppercase tracking-wider"
             />
             {error && (

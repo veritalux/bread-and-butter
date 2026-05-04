@@ -25,6 +25,7 @@ export const CURRENT_ACCOUNT_VERSION = 1;
 export interface CheckInThreshold {
   warningDays: number;
   inactiveDays: number;
+  outreachPaused?: boolean;
 }
 
 export interface CheckInLog {

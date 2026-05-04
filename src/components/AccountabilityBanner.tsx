@@ -6,7 +6,7 @@ interface Props {
   moderatorName?: string;
 }
 
-export default function AccountabilityBanner({ streak, longestStreak, moderatorName = "your coach" }: Props) {
+export default function AccountabilityBanner({ streak, longestStreak, moderatorName = "your financial guide" }: Props) {
   return (
     <div className="mb-6">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">

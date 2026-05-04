@@ -68,7 +68,7 @@ export default function Navbar() {
           {isUser && navLink("/daily-log", "Daily Log")}
           {isUser && navLink("/challenges", "Challenges")}
           {isUser && navLink("/how-it-works", "How It Works")}
-          {isMod && navLink("/moderator", "Moderator")}
+          {isMod && navLink("/moderator", "Financial Guide")}
 
           {/* Font selector */}
           <div ref={fontRef} className="relative ml-2">

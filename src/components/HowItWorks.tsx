@@ -17,7 +17,7 @@ const steps = [
     icon: Users,
     title: "Stay accountable",
     description:
-      "Your coach checks in when you go quiet. Having someone in your corner keeps you honest and on track.",
+      "Your financial guide checks in when you go quiet. Having someone in your corner keeps you honest and on track.",
   },
 ];
 

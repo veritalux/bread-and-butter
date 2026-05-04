@@ -126,7 +126,7 @@ export default function Profile() {
       {/* Goals */}
       <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-6 mb-6">
         <h2 className="text-base font-semibold text-[var(--color-text-heading)] mb-1">Your Goals</h2>
-        <p className="text-xs text-[var(--color-text-muted)] mb-4">Pick up to 3. Your coach can see these.</p>
+        <p className="text-xs text-[var(--color-text-muted)] mb-4">Pick up to 3. Your financial guide can see these.</p>
         <div className="space-y-2">
           {GOAL_OPTIONS.map((g) => {
             const selected = goals.includes(g.id);

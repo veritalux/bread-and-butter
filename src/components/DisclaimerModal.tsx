@@ -2,9 +2,9 @@ import { Shield } from "lucide-react";
 import type { UserRole } from "../types/user";
 
 const DISCLAIMER_TEXT: Record<UserRole, string> = {
-  user: "Bread & Butter is a budgeting and accountability app, not an investment adviser, brokerage, bank, or money transmitter. Your moderator (and only your moderator) will be able to see everything that you enter into the web app.",
+  user: "Bread & Butter is a budgeting and accountability app, not an investment adviser, brokerage, bank, or money transmitter. Your financial guide (and only your financial guide) will be able to see everything that you enter into the web app.",
   moderator:
-    "Bread & Butter is a budgeting and accountability app, not an investment adviser, brokerage, bank, or money transmitter. As a moderator, you are not permitted to give investment advice, nor are permitted to share any information that users enter into Bread & Butter in any way, including to those in the users' direct family.",
+    "Bread & Butter is a budgeting and accountability app, not an investment adviser, brokerage, bank, or money transmitter. As a financial guide, you are strictly prohibited from giving users investment advice unless you are SEC certified to do so. Doing so could result in serious legal consequences. You are also not permitted to share any information that users enter into Bread & Butter in any way, including to those in the users' direct family.",
 };
 
 interface Props {

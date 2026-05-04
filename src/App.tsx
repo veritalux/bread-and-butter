@@ -42,7 +42,19 @@ function RequireAuth({ children, role }: { children: ReactNode; role?: "user" | 
 function Chrome({ children }: { children: ReactNode }) {
   const { currentUser, acknowledgeDisclaimer, completeOnboarding } = useApp();
 
-  if (currentUser && !currentUser.disclaimerAcknowledgedAt) {
+  const disclaimerDue = (() => {
+    if (!currentUser) return false;
+    if (!currentUser.disclaimerAcknowledgedAt) return true;
+    // Monthly reminder for moderators
+    if (currentUser.role === "moderator") {
+      const lastAcked = new Date(currentUser.disclaimerAcknowledgedAt).getTime();
+      const daysSince = (Date.now() - lastAcked) / (1000 * 60 * 60 * 24);
+      return daysSince >= 30;
+    }
+    return false;
+  })();
+
+  if (currentUser && disclaimerDue) {
     return <DisclaimerModal role={currentUser.role} onAccept={acknowledgeDisclaimer} />;
   }
 
