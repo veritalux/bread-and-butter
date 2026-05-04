@@ -13,6 +13,7 @@ import {
   Send,
   FileText,
   ArrowRightLeft,
+  BellOff,
 } from "lucide-react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -169,7 +170,7 @@ function UserRow({ user }: { user: AppUser }) {
 
         {/* Name & info */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-[var(--color-text-heading)] text-sm truncate">{user.name}</span>
             <span
               className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
@@ -178,6 +179,12 @@ function UserRow({ user }: { user: AppUser }) {
               <StatusIcon size={10} />
               {config.label}
             </span>
+            {threshold.deprioritized && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full text-amber-500 bg-amber-500/10">
+                <BellOff size={10} />
+                Low priority
+              </span>
+            )}
           </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             {daysSince === 0
@@ -260,13 +267,23 @@ function UserRow({ user }: { user: AppUser }) {
             <p className="text-xs text-[var(--color-text-muted)]">
               Slipping after {threshold.warningDays}d · Outreach after {threshold.inactiveDays}d
             </p>
-            <button
-              onClick={() => setShowThresholdEditor(!showThresholdEditor)}
-              className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] cursor-pointer bg-transparent border-0 hover:underline"
-            >
-              <Settings size={12} />
-              Adjust
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setThreshold(user.id, { ...threshold, deprioritized: !threshold.deprioritized })}
+                className={`inline-flex items-center gap-1 text-xs cursor-pointer bg-transparent border-0 hover:underline ${threshold.deprioritized ? "text-amber-500" : "text-[var(--color-text-muted)]"}`}
+                title={threshold.deprioritized ? "Restore to normal priority" : "Deprioritize — move to bottom of list"}
+              >
+                <BellOff size={12} />
+                {threshold.deprioritized ? "Deprioritized" : "Deprioritize"}
+              </button>
+              <button
+                onClick={() => setShowThresholdEditor(!showThresholdEditor)}
+                className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] cursor-pointer bg-transparent border-0 hover:underline"
+              >
+                <Settings size={12} />
+                Adjust
+              </button>
+            </div>
           </div>
 
           {showThresholdEditor && (
@@ -415,8 +432,11 @@ export default function ModeratorDashboard() {
   const warningCount = users.filter((u) => getActivityStatus(u.lastActiveDate, getThreshold(u.id)) === "warning").length;
   const inactiveCount = users.filter((u) => getActivityStatus(u.lastActiveDate, getThreshold(u.id)) === "inactive").length;
 
-  // Sort: inactive first, then warning, then active
+  // Sort: deprioritized users last, then inactive → warning → active
   const sorted = [...filtered].sort((a, b) => {
+    const aDeprio = getThreshold(a.id).deprioritized ?? false;
+    const bDeprio = getThreshold(b.id).deprioritized ?? false;
+    if (aDeprio !== bDeprio) return aDeprio ? 1 : -1;
     const order: Record<ActivityStatus, number> = { inactive: 0, warning: 1, active: 2 };
     return (
       order[getActivityStatus(a.lastActiveDate, getThreshold(a.id))] -

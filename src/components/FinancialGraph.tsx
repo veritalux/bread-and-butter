@@ -103,7 +103,7 @@ export default function FinancialGraph() {
 
       const dayIncome = log.income.reduce((s, e) => s + e.amount, 0);
       const daySpending = log.spending.reduce((s, e) => s + e.amount, 0);
-      const dayInvested = (log as unknown as { invested?: number }).invested ?? 0;
+      const dayInvested = log.invested ?? 0;
       cumIncome += dayIncome;
       cumSpending += daySpending;
       cumInvested += dayInvested;
@@ -113,7 +113,7 @@ export default function FinancialGraph() {
         label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
         income: cumIncome,
         spending: cumSpending,
-        savings: cumIncome - cumSpending,
+        savings: cumIncome - cumSpending - cumInvested,
         debt: hasDebt ? Math.max(0, startingDebt) : null,
         invested: cumInvested,
         projected: false,
@@ -138,7 +138,7 @@ export default function FinancialGraph() {
           label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
           income: Math.round(cumIncome),
           spending: Math.round(cumSpending),
-          savings: Math.round(cumIncome - cumSpending),
+          savings: Math.round(cumIncome - cumSpending - cumInvested),
           debt: hasDebt ? Math.max(0, startingDebt) : null,
           invested: Math.round(cumInvested),
           projected: true,
@@ -164,7 +164,6 @@ export default function FinancialGraph() {
   const projectionStartIndex = data.findIndex((d) => d.projected);
   const hasProjections = projectionStartIndex >= 0;
   const hasDebtData = data.some((d) => d.debt !== null && d.debt > 0);
-  const hasInvestmentData = data.some((d) => d.invested > 0);
 
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!hasProjections) {
@@ -295,9 +294,7 @@ export default function FinancialGraph() {
           {hasDebtData && (
             <Area type="monotone" dataKey="debt" name="Debt" stroke="#f97316" fill="none" strokeWidth={2} strokeDasharray="6 3" connectNulls={false} />
           )}
-          {hasInvestmentData && (
-            <Area type="monotone" dataKey="invested" name="Invested" stroke="#8b5cf6" fill="none" strokeWidth={2} connectNulls={false} />
-          )}
+          <Area type="monotone" dataKey="invested" name="Invested" stroke="#8b5cf6" fill="none" strokeWidth={2} connectNulls={false} />
           {/* Projected data — dotted lines */}
           {hasProjections && (
             <>
@@ -307,9 +304,7 @@ export default function FinancialGraph() {
               {hasDebtData && (
                 <Area type="monotone" dataKey="debtProj" name="Debt (proj)" stroke="#f97316" fill="none" strokeWidth={2} strokeDasharray="4 4" connectNulls legendType="none" />
               )}
-              {hasInvestmentData && (
-                <Area type="monotone" dataKey="investedProj" name="Invested (proj)" stroke="#8b5cf6" fill="none" strokeWidth={2} strokeDasharray="4 4" connectNulls legendType="none" />
-              )}
+              <Area type="monotone" dataKey="investedProj" name="Invested (proj)" stroke="#8b5cf6" fill="none" strokeWidth={2} strokeDasharray="4 4" connectNulls legendType="none" />
             </>
           )}
         </AreaChart>
