@@ -1,8 +1,27 @@
+import { useState, useEffect } from "react";
 import { DollarSign, Trophy, TrendingUp, Target } from "lucide-react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../lib/firebase";
 import { useApp } from "../context/useApp";
+import type { DailyLogEntry } from "../types/dailyLog";
 
 export default function StatsBar() {
-  const { challenges } = useApp();
+  const { challenges, currentUser } = useApp();
+  const [dailyNetSavings, setDailyNetSavings] = useState(0);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    getDocs(collection(db, "users", currentUser.id, "dailyLogs")).then((snap) => {
+      const total = snap.docs.reduce((sum, d) => {
+        const log = d.data() as DailyLogEntry;
+        const income = log.income?.reduce((s, e) => s + e.amount, 0) ?? 0;
+        const spending = log.spending?.reduce((s, e) => s + e.amount, 0) ?? 0;
+        const invested = log.invested ?? 0;
+        return sum + Math.max(0, income - spending - invested);
+      }, 0);
+      setDailyNetSavings(Math.round(total));
+    });
+  }, [currentUser]);
 
   const currentYear = new Date().getFullYear();
   const savedThisYear = challenges.reduce(
@@ -15,7 +34,8 @@ export default function StatsBar() {
   );
 
   const completedCount = challenges.filter((c) => c.saved >= c.goal).length;
-  const totalSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
+  const challengeSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
+  const totalSaved = challengeSaved + dailyNetSavings;
 
   const totalLogs = challenges.reduce((sum, c) => sum + c.logs.length, 0);
   const alignedLogs = challenges.reduce(
@@ -27,7 +47,7 @@ export default function StatsBar() {
   const stats = [
     { label: "Saved This Year", value: `$${savedThisYear.toLocaleString()}`, icon: DollarSign },
     { label: "Challenges Done", value: `${completedCount}`, icon: Trophy },
-    { label: "Total Redirected", value: `$${totalSaved}`, icon: TrendingUp },
+    { label: "Total Saved", value: `$${totalSaved.toLocaleString()}`, icon: TrendingUp },
     { label: "Goal Hit Rate", value: totalLogs > 0 ? `${hitRate}%` : "—", icon: Target },
   ];
 
