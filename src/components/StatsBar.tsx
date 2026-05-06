@@ -1,11 +1,33 @@
+import { useEffect, useState } from "react";
 import { DollarSign, Trophy, TrendingUp, Target } from "lucide-react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../lib/firebase";
 import { useApp } from "../context/useApp";
+import type { DailyLogEntry } from "../types/dailyLog";
 
 export default function StatsBar() {
-  const { challenges } = useApp();
+  const { currentUser, challenges } = useApp();
+  const [dailySavingsThisYear, setDailySavingsThisYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const currentYear = new Date().getFullYear();
+    getDocs(collection(db, "users", currentUser.id, "dailyLogs")).then((snap) => {
+      let total = 0;
+      snap.docs.forEach((d) => {
+        const log = d.data() as DailyLogEntry;
+        if (!log.date || new Date(log.date).getFullYear() !== currentYear) return;
+        const income = log.income.reduce((s, e) => s + e.amount, 0);
+        const spending = log.spending.reduce((s, e) => s + e.amount, 0);
+        const invested = log.invested ?? 0;
+        total += income - spending - invested;
+      });
+      setDailySavingsThisYear(Math.round(total));
+    });
+  }, [currentUser]);
 
   const currentYear = new Date().getFullYear();
-  const savedThisYear = challenges.reduce(
+  const challengeSavedThisYear = challenges.reduce(
     (sum, c) =>
       sum +
       c.logs
@@ -13,6 +35,8 @@ export default function StatsBar() {
         .reduce((s, l) => s + l.amount, 0),
     0
   );
+
+  const savedThisYear = dailySavingsThisYear !== null ? dailySavingsThisYear : challengeSavedThisYear;
 
   const completedCount = challenges.filter((c) => c.saved >= c.goal).length;
   const totalSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
