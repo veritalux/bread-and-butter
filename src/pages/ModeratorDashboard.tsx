@@ -23,6 +23,7 @@ import { computeDaysLeft } from "../types/challenge";
 import type { Challenge } from "../types/challenge";
 import type { AppUser, ActivityStatus, CheckInThreshold } from "../types/user";
 import type { OnboardingData } from "../types/onboarding";
+import type { DailyLogEntry } from "../types/dailyLog";
 import { GOAL_OPTIONS } from "../types/onboarding";
 import TransferRequestModal from "../components/TransferRequestModal";
 
@@ -111,6 +112,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
   const [userChallenges, setUserChallenges] = useState<Challenge[]>([]);
   const [userGoals, setUserGoals] = useState<string[]>([]);
   const [showTransfer, setShowTransfer] = useState(false);
+  const [dailyNetSavings, setDailyNetSavings] = useState(0);
 
   const threshold = getThreshold(user.id);
   const status = getActivityStatus(user.lastActiveDate, threshold);
@@ -138,9 +140,21 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
         } as Challenge;
       }));
     });
+    // Load daily logs to compute net savings (income not spent or invested)
+    getDocs(collection(db, "users", user.id, "dailyLogs")).then((snap) => {
+      let net = 0;
+      snap.docs.forEach((d) => {
+        const log = d.data() as DailyLogEntry;
+        const income = log.income.reduce((s, e) => s + e.amount, 0);
+        const spending = log.spending.reduce((s, e) => s + e.amount, 0);
+        const invested = log.invested ?? 0;
+        net += income - spending - invested;
+      });
+      setDailyNetSavings(net);
+    });
   }, [expanded, user.id]);
 
-  const totalSaved = userChallenges.reduce((sum, c) => sum + c.saved, 0);
+  const totalSaved = userChallenges.reduce((sum, c) => sum + c.saved, 0) + Math.max(0, dailyNetSavings);
   const totalGoal = userChallenges.reduce((sum, c) => sum + c.goal, 0);
   const overallProgress = totalGoal > 0 ? Math.round((totalSaved / totalGoal) * 100) : 0;
 

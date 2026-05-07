@@ -48,7 +48,7 @@ interface ChartDataPoint {
 }
 
 export default function FinancialGraph() {
-  const { currentUser, onboardingData } = useApp();
+  const { currentUser, onboardingData, finances } = useApp();
   const [range, setRange] = useState<Range>("30d");
   const [data, setData] = useState<DataPoint[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -125,7 +125,8 @@ export default function FinancialGraph() {
       const dayCount = Math.max(1, points.length);
       const avgDailyIncome = cumIncome / dayCount;
       const avgDailySpending = cumSpending / dayCount;
-      const avgDailyInvested = cumInvested / dayCount;
+      // Use actual daily average if available, otherwise fall back to weekly finance setting
+      const avgDailyInvested = cumInvested > 0 ? cumInvested / dayCount : finances.weeklyInvestment / 7;
 
       for (let i = 1; i <= 7; i++) {
         const d = new Date(now);
@@ -164,7 +165,7 @@ export default function FinancialGraph() {
   const projectionStartIndex = data.findIndex((d) => d.projected);
   const hasProjections = projectionStartIndex >= 0;
   const hasDebtData = data.some((d) => d.debt !== null && d.debt > 0);
-  const hasInvestmentData = data.some((d) => d.invested > 0);
+  const hasInvestmentData = true;
 
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!hasProjections) {
