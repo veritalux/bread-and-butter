@@ -15,6 +15,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import type { DailyLogEntry } from "../types/dailyLog";
 import { db } from "../lib/firebase";
 import { useApp } from "../context/useApp";
 import { ChallengeIcon } from "../data/sampleData";
@@ -110,6 +111,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
   const [showLogs, setShowLogs] = useState(false);
   const [userChallenges, setUserChallenges] = useState<Challenge[]>([]);
   const [userGoals, setUserGoals] = useState<string[]>([]);
+  const [userNetSavings, setUserNetSavings] = useState<number | null>(null);
   const [showTransfer, setShowTransfer] = useState(false);
 
   const threshold = getThreshold(user.id);
@@ -137,6 +139,17 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
           daysLeft: data.startDate ? computeDaysLeft(data.startDate, data.totalDays) : 0,
         } as Challenge;
       }));
+    });
+    // Load daily logs for net savings
+    getDocs(collection(db, "users", user.id, "dailyLogs")).then((snap) => {
+      let income = 0, spending = 0, invested = 0;
+      snap.docs.forEach((d) => {
+        const log = d.data() as DailyLogEntry;
+        income += log.income.reduce((s, e) => s + e.amount, 0);
+        spending += log.spending.reduce((s, e) => s + e.amount, 0);
+        invested += log.invested ?? 0;
+      });
+      setUserNetSavings(income - spending - invested);
     });
   }, [expanded, user.id]);
 
@@ -240,7 +253,9 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
           {/* Quick stats */}
           <div className="grid grid-cols-3 gap-3 mt-4 mb-4">
             <div className="bg-[var(--color-background)] rounded-lg p-3 text-center">
-              <p className="text-lg font-bold text-[var(--color-primary)]">${totalSaved}</p>
+              <p className="text-lg font-bold text-[var(--color-primary)]">
+                {userNetSavings !== null ? `$${userNetSavings.toLocaleString()}` : "—"}
+              </p>
               <p className="text-xs text-[var(--color-text-muted)]">Total Saved</p>
             </div>
             <div className="bg-[var(--color-background)] rounded-lg p-3 text-center">
