@@ -164,7 +164,6 @@ export default function FinancialGraph() {
   const projectionStartIndex = data.findIndex((d) => d.projected);
   const hasProjections = projectionStartIndex >= 0;
   const hasDebtData = data.some((d) => d.debt !== null && d.debt > 0);
-  const hasInvestmentData = data.some((d) => d.invested > 0);
 
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!hasProjections) {
@@ -295,9 +294,7 @@ export default function FinancialGraph() {
           {hasDebtData && (
             <Area type="monotone" dataKey="debt" name="Debt" stroke="#f97316" fill="none" strokeWidth={2} strokeDasharray="6 3" connectNulls={false} />
           )}
-          {hasInvestmentData && (
-            <Area type="monotone" dataKey="invested" name="Invested" stroke="#8b5cf6" fill="none" strokeWidth={2} connectNulls={false} />
-          )}
+          <Area type="monotone" dataKey="invested" name="Invested" stroke="#8b5cf6" fill="none" strokeWidth={2} connectNulls={false} />
           {/* Projected data — dotted lines */}
           {hasProjections && (
             <>
@@ -307,9 +304,7 @@ export default function FinancialGraph() {
               {hasDebtData && (
                 <Area type="monotone" dataKey="debtProj" name="Debt (proj)" stroke="#f97316" fill="none" strokeWidth={2} strokeDasharray="4 4" connectNulls legendType="none" />
               )}
-              {hasInvestmentData && (
-                <Area type="monotone" dataKey="investedProj" name="Invested (proj)" stroke="#8b5cf6" fill="none" strokeWidth={2} strokeDasharray="4 4" connectNulls legendType="none" />
-              )}
+              <Area type="monotone" dataKey="investedProj" name="Invested (proj)" stroke="#8b5cf6" fill="none" strokeWidth={2} strokeDasharray="4 4" connectNulls legendType="none" />
             </>
           )}
         </AreaChart>
