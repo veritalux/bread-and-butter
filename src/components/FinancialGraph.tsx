@@ -48,7 +48,7 @@ interface ChartDataPoint {
 }
 
 export default function FinancialGraph() {
-  const { currentUser, onboardingData } = useApp();
+  const { currentUser, onboardingData, finances } = useApp();
   const [range, setRange] = useState<Range>("30d");
   const [data, setData] = useState<DataPoint[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -125,7 +125,10 @@ export default function FinancialGraph() {
       const dayCount = Math.max(1, points.length);
       const avgDailyIncome = cumIncome / dayCount;
       const avgDailySpending = cumSpending / dayCount;
-      const avgDailyInvested = cumInvested / dayCount;
+      // Fall back to weekly investment setting when no investments have been logged
+      const avgDailyInvested = cumInvested > 0
+        ? cumInvested / dayCount
+        : (finances?.weeklyInvestment ?? 0) / 7;
 
       for (let i = 1; i <= 7; i++) {
         const d = new Date(now);
@@ -164,7 +167,8 @@ export default function FinancialGraph() {
   const projectionStartIndex = data.findIndex((d) => d.projected);
   const hasProjections = projectionStartIndex >= 0;
   const hasDebtData = data.some((d) => d.debt !== null && d.debt > 0);
-  const hasInvestmentData = data.some((d) => d.invested > 0);
+  const hasActualInvestmentData = data.some((d) => d.invested > 0);
+  const hasInvestmentData = hasActualInvestmentData || (finances?.weeklyInvestment ?? 0) > 0;
 
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!hasProjections) {
@@ -295,7 +299,7 @@ export default function FinancialGraph() {
           {hasDebtData && (
             <Area type="monotone" dataKey="debt" name="Debt" stroke="#f97316" fill="none" strokeWidth={2} strokeDasharray="6 3" connectNulls={false} />
           )}
-          {hasInvestmentData && (
+          {hasActualInvestmentData && (
             <Area type="monotone" dataKey="invested" name="Invested" stroke="#8b5cf6" fill="none" strokeWidth={2} connectNulls={false} />
           )}
           {/* Projected data — dotted lines */}
