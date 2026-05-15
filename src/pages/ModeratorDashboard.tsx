@@ -111,6 +111,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
   const [userChallenges, setUserChallenges] = useState<Challenge[]>([]);
   const [userGoals, setUserGoals] = useState<string[]>([]);
   const [showTransfer, setShowTransfer] = useState(false);
+  const [logNetSaved, setLogNetSaved] = useState<number | null>(null);
 
   const threshold = getThreshold(user.id);
   const status = getActivityStatus(user.lastActiveDate, threshold);
@@ -138,9 +139,20 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
         } as Challenge;
       }));
     });
+    // Load daily log totals for net savings
+    getDocs(collection(db, "users", user.id, "dailyLogs")).then((snap) => {
+      let totalIncome = 0, totalSpending = 0, totalInvested = 0;
+      snap.docs.forEach((d) => {
+        const log = d.data();
+        totalIncome += (log.income ?? []).reduce((s: number, e: { amount: number }) => s + e.amount, 0);
+        totalSpending += (log.spending ?? []).reduce((s: number, e: { amount: number }) => s + e.amount, 0);
+        totalInvested += log.invested ?? 0;
+      });
+      setLogNetSaved(totalIncome - totalSpending - totalInvested);
+    });
   }, [expanded, user.id]);
 
-  const totalSaved = userChallenges.reduce((sum, c) => sum + c.saved, 0);
+  const totalSaved = logNetSaved !== null ? Math.max(0, logNetSaved) : userChallenges.reduce((sum, c) => sum + c.saved, 0);
   const totalGoal = userChallenges.reduce((sum, c) => sum + c.goal, 0);
   const overallProgress = totalGoal > 0 ? Math.round((totalSaved / totalGoal) * 100) : 0;
 
@@ -416,7 +428,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
 }
 
 export default function ModeratorDashboard() {
-  const { allUsers, currentUser, getThreshold } = useApp();
+  const { allUsers, currentUser, getThreshold, setThreshold } = useApp();
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
 
   const users = allUsers.filter((u) => u.role === "user");
