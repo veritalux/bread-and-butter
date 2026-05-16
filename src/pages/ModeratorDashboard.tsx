@@ -416,7 +416,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
 }
 
 export default function ModeratorDashboard() {
-  const { allUsers, currentUser, getThreshold } = useApp();
+  const { allUsers, currentUser, getThreshold, setThreshold } = useApp();
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
 
   const users = allUsers.filter((u) => u.role === "user");
