@@ -119,6 +119,11 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
   const StatusIcon = config.icon;
   const logs = getCheckInLogs(user.id);
 
+  const isPausedInactive = threshold.outreachPaused && status === "inactive";
+  const badgeLabel = isPausedInactive ? "No Outreach" : config.label;
+  const badgeColor = isPausedInactive ? "#6b7280" : config.color;
+  const badgeBg = isPausedInactive ? "rgba(107, 114, 128, 0.1)" : config.bg;
+
   useEffect(() => {
     if (!expanded) return;
     // Load goals
@@ -173,10 +178,10 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
             <span className="font-semibold text-[var(--color-text-heading)] text-sm truncate">{user.name}</span>
             <span
               className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
-              style={{ color: config.color, backgroundColor: config.bg }}
+              style={{ color: badgeColor, backgroundColor: badgeBg }}
             >
               <StatusIcon size={10} />
-              {config.label}
+              {badgeLabel}
             </span>
           </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
@@ -416,7 +421,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
 }
 
 export default function ModeratorDashboard() {
-  const { allUsers, currentUser, getThreshold } = useApp();
+  const { allUsers, currentUser, getThreshold, setThreshold } = useApp();
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
 
   const users = allUsers.filter((u) => u.role === "user");
