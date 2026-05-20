@@ -1,11 +1,24 @@
+import { useState, useEffect } from "react";
 import { DollarSign, Trophy, TrendingUp, Target } from "lucide-react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../lib/firebase";
 import { useApp } from "../context/useApp";
+import type { DailyLogEntry } from "../types/dailyLog";
 
 export default function StatsBar() {
-  const { challenges } = useApp();
+  const { challenges, currentUser } = useApp();
+  const [dailyLogs, setDailyLogs] = useState<DailyLogEntry[]>([]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    getDocs(collection(db, "users", currentUser.id, "dailyLogs")).then((snap) => {
+      setDailyLogs(snap.docs.map((d) => d.data() as DailyLogEntry));
+    });
+  }, [currentUser]);
 
   const currentYear = new Date().getFullYear();
-  const savedThisYear = challenges.reduce(
+
+  const challengeSavedThisYear = challenges.reduce(
     (sum, c) =>
       sum +
       c.logs
@@ -13,9 +26,25 @@ export default function StatsBar() {
         .reduce((s, l) => s + l.amount, 0),
     0
   );
+  const dailySavedThisYear = dailyLogs
+    .filter((l) => new Date(l.date + "T12:00:00").getFullYear() === currentYear)
+    .reduce((sum, l) => {
+      const income = l.income.reduce((s, e) => s + e.amount, 0);
+      const spending = l.spending.reduce((s, e) => s + e.amount, 0);
+      const invested = l.invested ?? 0;
+      return sum + Math.max(0, income - spending - invested);
+    }, 0);
+  const savedThisYear = challengeSavedThisYear + dailySavedThisYear;
 
   const completedCount = challenges.filter((c) => c.saved >= c.goal).length;
-  const totalSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
+  const challengeTotalSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
+  const dailyTotalSaved = dailyLogs.reduce((sum, l) => {
+    const income = l.income.reduce((s, e) => s + e.amount, 0);
+    const spending = l.spending.reduce((s, e) => s + e.amount, 0);
+    const invested = l.invested ?? 0;
+    return sum + Math.max(0, income - spending - invested);
+  }, 0);
+  const totalSaved = challengeTotalSaved + dailyTotalSaved;
 
   const totalLogs = challenges.reduce((sum, c) => sum + c.logs.length, 0);
   const alignedLogs = challenges.reduce(
