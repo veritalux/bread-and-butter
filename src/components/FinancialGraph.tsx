@@ -103,7 +103,7 @@ export default function FinancialGraph() {
 
       const dayIncome = log.income.reduce((s, e) => s + e.amount, 0);
       const daySpending = log.spending.reduce((s, e) => s + e.amount, 0);
-      const dayInvested = (log as unknown as { invested?: number }).invested ?? 0;
+      const dayInvested = log.invested ?? 0;
       cumIncome += dayIncome;
       cumSpending += daySpending;
       cumInvested += dayInvested;
