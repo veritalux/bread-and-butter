@@ -1,8 +1,30 @@
-import { DollarSign, Trophy, TrendingUp, Target } from "lucide-react";
+import { useState, useEffect } from "react";
+import { DollarSign, Trophy, PiggyBank, Target } from "lucide-react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "../lib/firebase";
 import { useApp } from "../context/useApp";
+import type { DailyLogEntry } from "../types/dailyLog";
 
 export default function StatsBar() {
-  const { challenges } = useApp();
+  const { challenges, currentUser } = useApp();
+  const [dailySavings, setDailySavings] = useState(0);
+
+  // Load daily logs to compute free cash flow (income not spent or invested = saved)
+  useEffect(() => {
+    if (!currentUser) return;
+    getDocs(collection(db, "users", currentUser.id, "dailyLogs")).then((snap) => {
+      let totalIncome = 0;
+      let totalSpending = 0;
+      let totalInvested = 0;
+      for (const docSnap of snap.docs) {
+        const log = docSnap.data() as DailyLogEntry;
+        totalIncome += log.income.reduce((s, e) => s + e.amount, 0);
+        totalSpending += log.spending.reduce((s, e) => s + e.amount, 0);
+        totalInvested += log.invested ?? 0;
+      }
+      setDailySavings(Math.max(0, totalIncome - totalSpending - totalInvested));
+    });
+  }, [currentUser]);
 
   const currentYear = new Date().getFullYear();
   const savedThisYear = challenges.reduce(
@@ -15,7 +37,9 @@ export default function StatsBar() {
   );
 
   const completedCount = challenges.filter((c) => c.saved >= c.goal).length;
-  const totalSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
+  // Total saved = challenge progress + unspent/uninvested income from daily logs
+  const challengeSaved = challenges.reduce((sum, c) => sum + c.saved, 0);
+  const totalSaved = challengeSaved + dailySavings;
 
   const totalLogs = challenges.reduce((sum, c) => sum + c.logs.length, 0);
   const alignedLogs = challenges.reduce(
@@ -27,7 +51,7 @@ export default function StatsBar() {
   const stats = [
     { label: "Saved This Year", value: `$${savedThisYear.toLocaleString()}`, icon: DollarSign },
     { label: "Challenges Done", value: `${completedCount}`, icon: Trophy },
-    { label: "Total Redirected", value: `$${totalSaved}`, icon: TrendingUp },
+    { label: "Total Saved", value: `$${totalSaved.toLocaleString()}`, icon: PiggyBank },
     { label: "Goal Hit Rate", value: totalLogs > 0 ? `${hitRate}%` : "—", icon: Target },
   ];
 

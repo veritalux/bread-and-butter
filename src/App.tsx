@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AppProvider } from "./context/AppContext";
@@ -42,17 +43,18 @@ function RequireAuth({ children, role }: { children: ReactNode; role?: "user" | 
 function Chrome({ children }: { children: ReactNode }) {
   const { currentUser, acknowledgeDisclaimer, completeOnboarding } = useApp();
 
-  const disclaimerDue = (() => {
+  const disclaimerDue = useMemo(() => {
     if (!currentUser) return false;
     if (!currentUser.disclaimerAcknowledgedAt) return true;
     // Monthly reminder for moderators
     if (currentUser.role === "moderator") {
       const lastAcked = new Date(currentUser.disclaimerAcknowledgedAt).getTime();
+      // eslint-disable-next-line react-hooks/purity
       const daysSince = (Date.now() - lastAcked) / (1000 * 60 * 60 * 24);
       return daysSince >= 30;
     }
     return false;
-  })();
+  }, [currentUser]);
 
   if (currentUser && disclaimerDue) {
     return <DisclaimerModal role={currentUser.role} onAccept={acknowledgeDisclaimer} />;

@@ -13,6 +13,8 @@ import {
   Send,
   FileText,
   ArrowRightLeft,
+  BellOff,
+  Bell,
 } from "lucide-react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -212,6 +214,22 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
               }}
             />
           </div>
+        </div>
+
+        {/* Quick outreach pause toggle — stops row expansion */}
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleOutreach(user.id, !threshold.outreachPaused);
+          }}
+          role="button"
+          aria-label={threshold.outreachPaused ? "Resume outreach alerts" : "Pause outreach alerts"}
+          title={threshold.outreachPaused ? "Resume outreach alerts" : "Pause outreach alerts"}
+          className={`p-1.5 rounded-md cursor-pointer transition-colors hover:bg-[var(--color-background)] ${
+            threshold.outreachPaused ? "text-amber-500" : "text-[var(--color-text-muted)]"
+          }`}
+        >
+          {threshold.outreachPaused ? <BellOff size={14} /> : <Bell size={14} />}
         </div>
 
         {/* Expand toggle */}
@@ -416,7 +434,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
 }
 
 export default function ModeratorDashboard() {
-  const { allUsers, currentUser, getThreshold } = useApp();
+  const { allUsers, currentUser, getThreshold, setThreshold } = useApp();
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
 
   const users = allUsers.filter((u) => u.role === "user");
