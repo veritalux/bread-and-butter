@@ -48,7 +48,7 @@ interface ChartDataPoint {
 }
 
 export default function FinancialGraph() {
-  const { currentUser, onboardingData } = useApp();
+  const { currentUser, onboardingData, finances } = useApp();
   const [range, setRange] = useState<Range>("30d");
   const [data, setData] = useState<DataPoint[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -89,6 +89,9 @@ export default function FinancialGraph() {
     const startingDebt = onboardingData?.debtAmount ?? 0;
     const hasDebt = startingDebt > 0;
 
+    // Daily investment estimate from weekly setting (used when a log has no explicit invested amount)
+    const dailyInvestmentEstimate = (finances.weeklyInvestment ?? 0) / 7;
+
     // Build cumulative data
     let cumIncome = 0;
     let cumSpending = 0;
@@ -103,7 +106,9 @@ export default function FinancialGraph() {
 
       const dayIncome = log.income.reduce((s, e) => s + e.amount, 0);
       const daySpending = log.spending.reduce((s, e) => s + e.amount, 0);
-      const dayInvested = (log as unknown as { invested?: number }).invested ?? 0;
+      // Use explicitly logged investment if present; otherwise fall back to the
+      // daily estimate derived from the user's weekly investment setting.
+      const dayInvested = (log.invested ?? 0) > 0 ? log.invested : dailyInvestmentEstimate;
       cumIncome += dayIncome;
       cumSpending += daySpending;
       cumInvested += dayInvested;
@@ -147,7 +152,7 @@ export default function FinancialGraph() {
     }
 
     setData(points);
-  }, [currentUser, range, onboardingData]);
+  }, [currentUser, range, onboardingData, finances]);
 
   useEffect(() => {
     startTransition(() => { loadLogs(); });
@@ -164,7 +169,9 @@ export default function FinancialGraph() {
   const projectionStartIndex = data.findIndex((d) => d.projected);
   const hasProjections = projectionStartIndex >= 0;
   const hasDebtData = data.some((d) => d.debt !== null && d.debt > 0);
-  const hasInvestmentData = data.some((d) => d.invested > 0);
+  // Show the invested line whenever the user has a weekly investment configured
+  // or explicit investment amounts in their daily logs.
+  const hasInvestmentData = (finances.weeklyInvestment ?? 0) > 0 || data.some((d) => d.invested > 0);
 
   const chartData: ChartDataPoint[] = useMemo(() => {
     if (!hasProjections) {

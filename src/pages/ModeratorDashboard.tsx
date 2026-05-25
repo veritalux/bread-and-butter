@@ -13,6 +13,8 @@ import {
   Send,
   FileText,
   ArrowRightLeft,
+  BellOff,
+  Bell,
 } from "lucide-react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -155,29 +157,46 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden transition-all hover:border-[var(--color-border)]/80">
       {/* Main row */}
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-4 p-4 text-left cursor-pointer bg-transparent border-0"
-      >
-        {/* Avatar */}
-        <div
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
-          style={{ backgroundColor: status === "active" ? "#10B981" : status === "warning" ? "#f59e0b" : "#ef4444" }}
+      <div className="flex items-center gap-4 p-4">
+        {/* Avatar — gray when outreach is paused, colored otherwise */}
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0 border-0 cursor-pointer"
+          style={{
+            backgroundColor: threshold.outreachPaused
+              ? "#9CA3AF"
+              : status === "active"
+              ? "#10B981"
+              : status === "warning"
+              ? "#f59e0b"
+              : "#ef4444",
+          }}
+          title="Click to expand"
         >
           {user.initials}
-        </div>
+        </button>
 
-        {/* Name & info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+        {/* Name & info — clickable to expand */}
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="flex-1 min-w-0 text-left cursor-pointer bg-transparent border-0 p-0"
+        >
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-[var(--color-text-heading)] text-sm truncate">{user.name}</span>
-            <span
-              className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
-              style={{ color: config.color, backgroundColor: config.bg }}
-            >
-              <StatusIcon size={10} />
-              {config.label}
-            </span>
+            {threshold.outreachPaused ? (
+              <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-500/10 text-gray-400">
+                <BellOff size={10} />
+                Outreach paused
+              </span>
+            ) : (
+              <span
+                className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
+                style={{ color: config.color, backgroundColor: config.bg }}
+              >
+                <StatusIcon size={10} />
+                {config.label}
+              </span>
+            )}
           </div>
           <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             {daysSince === 0
@@ -188,7 +207,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
             {" · "}
             {userChallenges.length} challenge{userChallenges.length !== 1 && "s"}
           </p>
-        </div>
+        </button>
 
         {/* Streak */}
         <div className="hidden sm:flex items-center gap-1.5 text-sm">
@@ -208,17 +227,33 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
               className="h-full rounded-full transition-all"
               style={{
                 width: `${overallProgress}%`,
-                backgroundColor: config.color,
+                backgroundColor: threshold.outreachPaused ? "#9CA3AF" : config.color,
               }}
             />
           </div>
         </div>
 
+        {/* Quick outreach-pause toggle */}
+        <button
+          onClick={() => onToggleOutreach(user.id, !threshold.outreachPaused)}
+          className={`p-1.5 rounded-lg border transition-colors cursor-pointer bg-transparent ${
+            threshold.outreachPaused
+              ? "border-amber-500/40 text-amber-500 hover:bg-amber-500/10"
+              : "border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"
+          }`}
+          title={threshold.outreachPaused ? "Resume outreach alerts" : "Pause outreach alerts"}
+        >
+          {threshold.outreachPaused ? <Bell size={14} /> : <BellOff size={14} />}
+        </button>
+
         {/* Expand toggle */}
-        <div className="text-[var(--color-text-muted)]">
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="p-1.5 text-[var(--color-text-muted)] cursor-pointer bg-transparent border-0"
+        >
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </div>
-      </button>
+        </button>
+      </div>
 
       {/* Expanded detail */}
       {expanded && (
@@ -416,7 +451,7 @@ function UserRow({ user, onToggleOutreach }: { user: AppUser; onToggleOutreach: 
 }
 
 export default function ModeratorDashboard() {
-  const { allUsers, currentUser, getThreshold } = useApp();
+  const { allUsers, currentUser, getThreshold, setThreshold } = useApp();
   const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
 
   const users = allUsers.filter((u) => u.role === "user");
